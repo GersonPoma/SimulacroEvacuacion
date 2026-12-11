@@ -16185,7 +16185,7 @@ PrefabInstance:
     - target: {fileID: 7100378404328379266, guid: d4bb821bc600a4d68b1bdd67f8fbd7d2, type: 3}
       propertyPath: m_Mesh
       value: 
-      objectReference: {fileID: 14961708}
+      objectReference: {fileID: 2126995429}
     - target: {fileID: 7417761109300000331, guid: d4bb821bc600a4d68b1bdd67f8fbd7d2, type: 3}
       propertyPath: m_LocalPosition.x
       value: -0.80550957
@@ -101088,8 +101088,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::LimiteEscenario
   controlador: {fileID: 1985606570}
   limites:
-    m_Center: {x: 9, y: 5, z: 3}
-    m_Extent: {x: 15, y: 10, z: 10}
+    m_Center: {x: 3.12999, y: 3, z: 3.784985}
+    m_Extent: {x: 7.5, y: 6.1, z: 28.5}
 --- !u!114 &1985606573
 MonoBehaviour:
   m_ObjectHideFlags: 0
