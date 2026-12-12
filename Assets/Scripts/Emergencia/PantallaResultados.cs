@@ -41,12 +41,24 @@ public class PantallaResultados : MonoBehaviour
         }
     }
 
-    public void Reiniciar()
+    public static void Reiniciar()
     {
         Time.timeScale = 1f;
         AudioListener.pause = false;
         SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
     }
+
+    // Cierra el juego. En el editor de Unity, en cambio, sale del modo Play.
+    public static void Salir()
+    {
+#if UNITY_EDITOR
+        UnityEditor.EditorApplication.isPlaying = false;
+#else
+        Application.Quit();
+#endif
+    }
+
+    public bool Visible => pantalla != null;
 
     void Mostrar(GestorResultados.Resultado r)
     {
@@ -96,17 +108,29 @@ public class PantallaResultados : MonoBehaviour
         datos.text = sb.ToString();
 
         // Botón para reiniciar.
-        GameObject boton = Crear("BotonReiniciar", pantalla.transform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -360f), new Vector2(380f, 90f));
+        CrearBoton(pantalla.transform, "Reiniciar (R)", new Vector2(-210f, -360f), Reiniciar);
+        CrearBoton(pantalla.transform, "Salir", new Vector2(210f, -360f), Salir);
+    }
+
+    // Un botón blanco con texto negro. También lo usa el menú de pausa.
+    public static void CrearBoton(Transform padre, string texto, Vector2 posicion, UnityEngine.Events.UnityAction alHacerClic)
+    {
+        GameObject boton = Crear("Boton_" + texto, padre, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), posicion, new Vector2(380f, 90f));
         boton.AddComponent<Image>().color = new Color(1f, 1f, 1f, 0.9f);
-        boton.AddComponent<Button>().onClick.AddListener(Reiniciar);
-        TextMeshProUGUI textoBoton = Texto("Texto", Vector2.zero, new Vector2(380f, 90f), 40f, boton.transform);
-        textoBoton.text = "Reiniciar (R)";
-        textoBoton.color = Color.black;
-        textoBoton.fontStyle = FontStyles.Bold;
+        boton.AddComponent<Button>().onClick.AddListener(alHacerClic);
+
+        GameObject go = Crear("Texto", boton.transform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(380f, 90f));
+        var tmp = go.AddComponent<TextMeshProUGUI>();
+        tmp.text = texto;
+        tmp.fontSize = 40f;
+        tmp.fontStyle = FontStyles.Bold;
+        tmp.color = Color.black;
+        tmp.alignment = TextAlignmentOptions.Center;
+        tmp.raycastTarget = false;
     }
 
     // Un objeto de interfaz con su RectTransform.
-    static GameObject Crear(string nombre, Transform padre, Vector2 anclaMin, Vector2 anclaMax, Vector2 posicion, Vector2 tamano)
+    public static GameObject Crear(string nombre, Transform padre, Vector2 anclaMin, Vector2 anclaMax, Vector2 posicion, Vector2 tamano)
     {
         var go = new GameObject(nombre, typeof(RectTransform));
         go.layer = LayerMask.NameToLayer("UI");
