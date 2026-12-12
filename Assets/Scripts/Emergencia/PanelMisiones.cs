@@ -37,7 +37,7 @@ public class PanelMisiones : MonoBehaviour
         rt.SetParent(canvas.transform, false);
         rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(1f, 1f);
         rt.anchoredPosition = new Vector2(-30f, -30f);
-        rt.sizeDelta = new Vector2(640f, 60f + 50f * misiones.Count);
+        rt.sizeDelta = new Vector2(780f, 60f + 50f * misiones.Count);
         var imagen = fondo.AddComponent<Image>();
         imagen.color = new Color(0f, 0f, 0f, 0.5f);
         imagen.raycastTarget = false;
