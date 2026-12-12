@@ -20,13 +20,26 @@ public class ControladorPrimeraPersona : MonoBehaviour
     [SerializeField] float sensibilidad = 0.12f;
     [SerializeField] float limiteVertical = 85f;
 
+    [Header("Agacharse (mantener C)")]
+    [SerializeField] InputAction accionAgacharse = new InputAction("Agacharse", InputActionType.Button, "<Keyboard>/c");
+    [SerializeField] float alturaAgachado = 1f;          // altura de la cápsula agachado (de pie: la del CharacterController)
+    [SerializeField] float camaraAgachado = 0.9f;        // altura de los ojos agachado
+    [SerializeField] float velocidadAgachado = 1.6f;     // agachado no se puede correr
+    [SerializeField] float rapidezTransicion = 8f;       // qué tan rápido baja y sube la cámara
+
     CharacterController controlador;
     float velocidadVertical;
     float giroVertical;
+    float alturaDePie;
+    float camaraDePie;
+
+    public bool Agachado { get; private set; }
 
     void Awake()
     {
         controlador = GetComponent<CharacterController>();
+        alturaDePie = controlador.height;
+        camaraDePie = camara.localPosition.y;
     }
 
     void OnEnable()
@@ -34,12 +47,14 @@ public class ControladorPrimeraPersona : MonoBehaviour
         accionMover.action.Enable();
         accionMirar.action.Enable();
         accionCorrer.action.Enable();
+        accionAgacharse.Enable();
         Cursor.lockState = CursorLockMode.Locked;
         Cursor.visible = false;
     }
 
     void OnDisable()
     {
+        accionAgacharse.Disable();
         Cursor.lockState = CursorLockMode.None;
         Cursor.visible = true;
     }
@@ -47,6 +62,7 @@ public class ControladorPrimeraPersona : MonoBehaviour
     void Update()
     {
         Mirar();
+        Agacharse();
         Mover();
     }
 
@@ -60,10 +76,34 @@ public class ControladorPrimeraPersona : MonoBehaviour
         camara.localRotation = Quaternion.Euler(giroVertical, 0f, 0f);
     }
 
+    // Mientras se mantiene C la cápsula se achica y la cámara baja. Al soltar se levanta solo si hay espacio arriba.
+    void Agacharse()
+    {
+        bool quiere = accionAgacharse.IsPressed();
+        if (quiere) Agachado = true;
+        else if (Agachado && HayEspacioParaLevantarse()) Agachado = false;
+
+        float altura = Agachado ? alturaAgachado : alturaDePie;
+        controlador.height = altura;
+        controlador.center = new Vector3(0f, altura / 2f, 0f);   // los pies siguen en el mismo lugar
+
+        Vector3 posCamara = camara.localPosition;
+        posCamara.y = Mathf.Lerp(posCamara.y, Agachado ? camaraAgachado : camaraDePie, rapidezTransicion * Time.deltaTime);
+        camara.localPosition = posCamara;
+    }
+
+    bool HayEspacioParaLevantarse()
+    {
+        float radio = controlador.radius * 0.9f;
+        Vector3 desde = transform.position + Vector3.up * (alturaAgachado - controlador.radius);
+        return !Physics.SphereCast(desde, radio, Vector3.up, out _, alturaDePie - alturaAgachado, ~0, QueryTriggerInteraction.Ignore);
+    }
+
     void Mover()
     {
         Vector2 entrada = accionMover.action.ReadValue<Vector2>();
-        float velocidad = accionCorrer.action.IsPressed() ? velocidadCorrer : velocidadCaminar;
+        float velocidad = Agachado ? velocidadAgachado
+                        : accionCorrer.action.IsPressed() ? velocidadCorrer : velocidadCaminar;
 
         // Convierte la tecla pulsada en una dirección según hacia dónde mira el jugador.
         Vector3 direccion = transform.right * entrada.x + transform.forward * entrada.y;
