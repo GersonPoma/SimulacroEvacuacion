@@ -50,6 +50,10 @@ public class PersonaEvacuando : MonoBehaviour, IInteractuable
     public string TextoInteraccion => "Ayudar";
     public bool PuedeInteractuar => atrapada;
 
+    // Para los resultados del simulacro.
+    public bool ASalvo { get; private set; }   // llegó al patio
+    public bool EsHerida => seCaeAlEvacuar;
+
     NavMeshAgent agente;
     Quaternion rotacionCuerpo;
     Transform jugador;
@@ -328,6 +332,10 @@ public class PersonaEvacuando : MonoBehaviour, IInteractuable
     {
         if (atrapada) return;   // tirada en el piso, esperando ayuda
         if (gritando) Gritar();
+        if (evacuando && !ASalvo && GestorResultados.Instancia != null && GestorResultados.Instancia.EnElPatio(transform.position))
+        {
+            ASalvo = true;
+        }
         if (caerseEn > 0f && Time.time >= caerseEn && !agente.isOnOffMeshLink)
         {
             Caerse();

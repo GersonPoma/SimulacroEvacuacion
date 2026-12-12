@@ -103,5 +103,6 @@ public class SaludJugador : MonoBehaviour
         sonidoQuemadura.Stop();
         mensajeFinal.SetActive(true);
         Debug.Log("El jugador se quemó.");
+        if (GestorResultados.Instancia != null) GestorResultados.Instancia.JugadorMurio();
     }
 }

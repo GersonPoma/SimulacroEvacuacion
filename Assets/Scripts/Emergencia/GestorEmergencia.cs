@@ -6,8 +6,13 @@ using UnityEngine.Events;
 // 1. Empieza el fuego (a los "segundosAntesDeEmpezar").
 // 2. Suena la alarma: cuando el jugador presiona un pulsador, o sola si nadie lo hace a tiempo.
 //    Recién con la alarma las personas evacúan.
-public class GestorEmergencia : MonoBehaviour
+public class GestorEmergencia : MonoBehaviour, IMision
 {
+    // Misión "Activar la alarma": cumplida si la alarma sonó por un pulsador y no sola.
+    public string NombreMision => "Activar la alarma con el pulsador";
+    public bool MisionCumplida => AlarmaPorPulsador;
+    public string DetalleMision => "";
+
     public static GestorEmergencia Instancia { get; private set; }
 
     [SerializeField] float segundosAntesDeEmpezar = 30f;
