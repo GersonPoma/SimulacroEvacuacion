@@ -17,6 +17,9 @@ public class Fuego : MonoBehaviour
     bool encendido;
     SaludJugador jugadorDentro;   // el jugador, mientras esté dentro de la zona del fuego
  
+    [Header("Detección")]
+    [SerializeField] float distanciaParaVerlo = 15f;   // el jugador tiene que estar a menos de esta distancia
+
     void Awake()
     {
         luz.enabled = false;
@@ -48,6 +51,29 @@ public class Fuego : MonoBehaviour
         {
             jugadorDentro.Prender();
         }
+
+        GestorEmergencia gestor = GestorEmergencia.Instancia;
+        if (gestor != null && !gestor.JugadorAvisado && JugadorLoVe())
+        {
+            gestor.MarcarFuegoVisto();
+        }
+    }
+
+    // El fuego está en pantalla, cerca y sin paredes de por medio.
+    bool JugadorLoVe()
+    {
+        Camera camara = Camera.main;
+        if (camara == null) return false;
+
+        Vector3 centro = transform.position + Vector3.up;
+        Vector3 enPantalla = camara.WorldToViewportPoint(centro);
+        bool dentroDePantalla = enPantalla.z > 0f && enPantalla.x > 0f && enPantalla.x < 1f && enPantalla.y > 0f && enPantalla.y < 1f;
+        if (!dentroDePantalla || enPantalla.z > distanciaParaVerlo) return false;
+
+        // Si el rayo choca con algo antes de llegar al fuego, hay una pared en medio.
+        Vector3 desde = camara.transform.position;
+        Vector3 hacia = centro - desde;
+        return !Physics.Raycast(desde, hacia.normalized, hacia.magnitude - 0.5f, ~0, QueryTriggerInteraction.Ignore);
     }
  
     // Unity llama a estas dos funciones cuando algo entra o sale del Box Collider con Is Trigger.

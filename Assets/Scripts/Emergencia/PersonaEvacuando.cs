@@ -34,6 +34,16 @@ public class PersonaEvacuando : MonoBehaviour, IInteractuable
     [SerializeField] bool seCaeAlEvacuar;
     [SerializeField] Vector2 segundosHastaCaerse = new Vector2(2f, 6f);   // después de la alarma
 
+    [Header("Avisa del fuego: al empezar el fuego sale corriendo y gritando por las gradas")]
+    [SerializeField] bool avisaFuego;
+    [SerializeField] AudioClip grito;                      // "¡Fuego, fuego!"
+    [SerializeField] float segundosEntreGritos = 3f;
+    [SerializeField] float distanciaParaEscucharla = 20f;  // si el jugador está más cerca, queda avisado
+
+    AudioSource voz;
+    bool gritando;
+    float proximoGrito;
+
     bool atrapada;       // tirada en el piso, esperando ayuda
     float caerseEn = -1f;
 
@@ -100,6 +110,7 @@ public class PersonaEvacuando : MonoBehaviour, IInteractuable
         }
 
         agente.speed = velocidadRutina;
+        if (avisaFuego) probabilidadCambiarPiso = 0f;   // se queda en su piso para estar cerca cuando empiece el fuego
         esperarHasta = Time.time + Random.Range(0f, esperaMaxima);   // que no arranquen todas a la vez
         distanciaFrenadoOriginal = agente.stoppingDistance;
 
@@ -139,11 +150,57 @@ public class PersonaEvacuando : MonoBehaviour, IInteractuable
     void OnEnable()
     {
         GestorEmergencia.EmergenciaIniciada += Evacuar;
+        GestorEmergencia.EmergenciaIniciada += DejarDeGritar;
+        GestorEmergencia.FuegoEmpezo += SalirAAvisar;
     }
 
     void OnDisable()
     {
         GestorEmergencia.EmergenciaIniciada -= Evacuar;
+        GestorEmergencia.EmergenciaIniciada -= DejarDeGritar;
+        GestorEmergencia.FuegoEmpezo -= SalirAAvisar;
+    }
+
+    // Vio el fuego: sale corriendo por las gradas gritando para que alguien active la alarma.
+    void SalirAAvisar()
+    {
+        if (!avisaFuego || evacuando || atrapada) return;
+        gritando = true;
+        proximoGrito = Time.time;
+        if (grito != null)
+        {
+            voz = gameObject.AddComponent<AudioSource>();
+            voz.spatialBlend = 1f;   // se escucha más fuerte cuanto más cerca
+            voz.rolloffMode = AudioRolloffMode.Linear;
+            voz.maxDistance = distanciaParaEscucharla;
+        }
+        else
+        {
+            Debug.LogWarning(name + " avisa del fuego, pero no tiene clip de grito asignado (se avisa sin sonido).");
+        }
+        ruta = Ruta.Principal;
+        Evacuar();
+    }
+
+    void DejarDeGritar()
+    {
+        gritando = false;   // ya suena la alarma: no hace falta seguir gritando
+    }
+
+    void Gritar()
+    {
+        if (Time.time >= proximoGrito)
+        {
+            if (voz != null) voz.PlayOneShot(grito);
+            proximoGrito = Time.time + segundosEntreGritos;
+        }
+
+        GestorEmergencia gestor = GestorEmergencia.Instancia;
+        if (jugador != null && gestor != null && !gestor.JugadorAvisado
+            && Vector3.Distance(jugador.position, transform.position) <= distanciaParaEscucharla)
+        {
+            gestor.MarcarGritoEscuchado();
+        }
     }
 
     public void Evacuar()
@@ -270,6 +327,7 @@ public class PersonaEvacuando : MonoBehaviour, IInteractuable
     void Update()
     {
         if (atrapada) return;   // tirada en el piso, esperando ayuda
+        if (gritando) Gritar();
         if (caerseEn > 0f && Time.time >= caerseEn && !agente.isOnOffMeshLink)
         {
             Caerse();
