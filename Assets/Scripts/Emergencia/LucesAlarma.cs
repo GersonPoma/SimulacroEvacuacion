@@ -9,6 +9,8 @@ public class LucesAlarma : MonoBehaviour
     [SerializeField] float velocidad = 2f;
     [SerializeField] float intendidadSolEmergencia = 0.4f;
     [SerializeField] float intensidadCieloEmergencia = 0.3f;
+    [Tooltip("Desactivar si otro script (IluminacionEmergencia) ya controla el sol y el ambiente.")]
+    [SerializeField] bool cambiarSolYCielo = true;
 
     bool activas;
 
@@ -23,10 +25,12 @@ public class LucesAlarma : MonoBehaviour
     public void Activar()
     {
         activas = true;
-        sol.intensity = intendidadSolEmergencia;
-
-        RenderSettings.ambientIntensity = intensidadCieloEmergencia;
-        DynamicGI.UpdateEnvironment();
+        if (cambiarSolYCielo)
+        {
+            sol.intensity = intendidadSolEmergencia;
+            RenderSettings.ambientIntensity = intensidadCieloEmergencia;
+            DynamicGI.UpdateEnvironment();
+        }
 
         foreach (Light luz in luces)
         {
