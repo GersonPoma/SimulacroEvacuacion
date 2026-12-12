@@ -169,6 +169,7 @@ public class PersonaEvacuando : MonoBehaviour, IInteractuable
     void SalirAAvisar()
     {
         if (!avisaFuego || evacuando || atrapada) return;
+        Debug.Log(name + " vio el fuego y sale gritando.");
         gritando = true;
         proximoGrito = Time.time;
         if (grito != null)

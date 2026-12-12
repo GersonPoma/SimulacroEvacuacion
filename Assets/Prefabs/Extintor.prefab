@@ -69,6 +69,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: ad11f86c8a494048b21bba0bb1271418, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Extintor
+  salida: {fileID: 8100000000000000014}
+  materialPolvo: {fileID: 2100000, guid: 3c1e96392d7cf4d64913afad5ce593fe, type: 2}
 --- !u!1 &8100000000000000005
 GameObject:
   m_ObjectHideFlags: 0

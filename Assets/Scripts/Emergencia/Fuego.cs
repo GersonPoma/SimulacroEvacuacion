@@ -20,9 +20,58 @@ public class Fuego : MonoBehaviour
     [Header("Detección")]
     [SerializeField] float distanciaParaVerlo = 15f;   // el jugador tiene que estar a menos de esta distancia
 
+    [Header("Extintor")]
+    [Tooltip("Un fuego grande no se puede apagar con el extintor: obliga a evacuar.")]
+    [SerializeField] bool grande = true;
+    [Tooltip("Segundos de chorro del extintor que hacen falta para apagar un fuego pequeño.")]
+    [SerializeField] float fuerza = 3f;
+
+    float fuerzaInicial;
+    Vector3 escalaInicial;
+
+    public bool Grande => grande;
+    public bool Encendido => encendido;
+    public Vector3 Centro => transform.position + Vector3.up * 0.5f * transform.lossyScale.y;
+
+    // Todos los fuegos de la escena (para que el extintor los encuentre).
+    public static readonly System.Collections.Generic.List<Fuego> Todos = new System.Collections.Generic.List<Fuego>();
+
+    void OnEnable() => Todos.Add(this);
+    void OnDisable() => Todos.Remove(this);
+
     void Awake()
     {
         luz.enabled = false;
+        fuerzaInicial = fuerza;
+        escalaInicial = transform.localScale;
+
+        // Que las llamas y el humo sigan la escala del fuego (un fuego pequeño se ve pequeño y se achica al apagarlo).
+        var mainLlamas = llamas.main;
+        mainLlamas.scalingMode = ParticleSystemScalingMode.Hierarchy;
+        var mainHumo = humo.main;
+        mainHumo.scalingMode = ParticleSystemScalingMode.Hierarchy;
+    }
+
+    // La llama el extintor en cada cuadro mientras el chorro le da a este fuego.
+    public void RecibirExtintor(float segundos)
+    {
+        if (!encendido || grande) return;
+        fuerza -= segundos;
+        // Se achica a medida que pierde fuerza.
+        transform.localScale = escalaInicial * Mathf.Lerp(0.3f, 1f, Mathf.Clamp01(fuerza / fuerzaInicial));
+        if (fuerza <= 0f) Apagar();
+    }
+
+    void Apagar()
+    {
+        encendido = false;
+        llamas.Stop();
+        humo.Stop();
+        luz.enabled = false;
+        sonido.Stop();
+        jugadorDentro = null;
+        foreach (Collider c in GetComponents<Collider>()) c.enabled = false;   // ya no quema
+        Debug.Log(name + " fue apagado con el extintor.");
     }
  
     // La llama el evento "Al Iniciar Emergencia" del GestorEmergencia.
