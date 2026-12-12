@@ -4,6 +4,8 @@ using UnityEngine.AI;
 
 public class PersonaEvacuando : MonoBehaviour
 {
+    public enum Ruta { Aleatoria, MasCorta, Emergencia, Principal }
+
     [SerializeField] Transform puntoEncuentro;
     [SerializeField] Transform cuerpo;
     [SerializeField] float alturaRebote = 0.12f;
@@ -11,14 +13,22 @@ public class PersonaEvacuando : MonoBehaviour
 
     [Header("Rutina antes de la alarma")]
     [SerializeField] Transform puntosRutina;          // padre con los puntos (aulas y pasillo) de todos los pisos
-    [SerializeField] float velocidadRutina = 1.3f;
+    [SerializeField] Vector2 rangoVelocidadRutina = new Vector2(1f, 1.6f);
     [SerializeField] float esperaMinima = 2f;
     [SerializeField] float esperaMaxima = 6f;
     [SerializeField, Range(0f, 1f)] float probabilidadCambiarPiso = 0.15f;   // al salir al pasillo
 
+    [Header("Evacuación")]
+    [SerializeField] Vector2 rangoVelocidadEvacuacion = new Vector2(2.5f, 5f);
+    [Tooltip("Aleatoria: la mitad toma la más corta y el resto se reparte entre emergencia y principal.")]
+    [SerializeField] Ruta ruta = Ruta.Aleatoria;
+
     NavMeshAgent agente;
     Vector3 positionCuerpo;
+    float velocidadRutina;
     float velocidadEvacuacion;
+    readonly Queue<Vector3> puntosIntermedios = new Queue<Vector3>();   // la escalera elegida, antes del punto de encuentro
+    bool enCamino;
 
     readonly List<Transform> pisos = new List<Transform>();   // un grupo de puntos por piso, de abajo hacia arriba
     int pisoActual;
@@ -32,7 +42,16 @@ public class PersonaEvacuando : MonoBehaviour
     {
         agente = GetComponent<NavMeshAgent>();
         positionCuerpo = cuerpo.localPosition;
-        velocidadEvacuacion = agente.speed;
+
+        // Cada persona camina y corre a su propio ritmo.
+        velocidadRutina = Random.Range(rangoVelocidadRutina.x, rangoVelocidadRutina.y);
+        velocidadEvacuacion = Random.Range(rangoVelocidadEvacuacion.x, rangoVelocidadEvacuacion.y);
+        agente.avoidancePriority = Random.Range(30, 70);
+        if (ruta == Ruta.Aleatoria)
+        {
+            float r = Random.value;
+            ruta = r < 0.5f ? Ruta.MasCorta : r < 0.75f ? Ruta.Emergencia : Ruta.Principal;
+        }
 
         // Un prefab no puede guardar referencias a la escena: si no se asignó, se busca por nombre.
         if (puntoEncuentro == null)
@@ -54,12 +73,7 @@ public class PersonaEvacuando : MonoBehaviour
         {
             foreach (Transform piso in puntosRutina) pisos.Add(piso);
             pisos.Sort((a, b) => a.position.y.CompareTo(b.position.y));
-            for (int i = 1; i < pisos.Count; i++)
-            {
-                if (Mathf.Abs(pisos[i].position.y - transform.position.y) < Mathf.Abs(pisos[pisoActual].position.y - transform.position.y))
-                    pisoActual = i;
-            }
-            if (pisos.Count > 0) CargarPiso(pisoActual);
+            if (pisos.Count > 0) CargarPiso(PisoMasCercano());
         }
 
         agente.speed = velocidadRutina;
@@ -85,12 +99,73 @@ public class PersonaEvacuando : MonoBehaviour
         }
         evacuando = true;
         agente.speed = velocidadEvacuacion;
-        agente.SetDestination(puntoEncuentro.position);
+        BuscarEscalera();
+        SiguienteDestino();
+    }
+
+    // Según la ruta, los puntos de la escalera por la que tiene que bajar desde el piso donde está ahora.
+    void BuscarEscalera()
+    {
+        puntosIntermedios.Clear();
+        if (ruta == Ruta.MasCorta || pisos.Count == 0) return;
+        GameObject edificio = GameObject.Find("Edificio");
+        if (edificio == null) return;
+
+        int piso = PisoMasCercano();
+        if (piso == 0) return;   // en la planta baja sale directo
+
+        if (ruta == Ruta.Emergencia)
+        {
+            // La puerta de emergencia de su piso, el pie de la escalera exterior y la vereda del costado:
+            // así no vuelve a entrar al edificio y llega al patio por afuera.
+            Agregar(edificio.transform.Find($"SalidaEmergencia/Nivel_{pisos[piso].name}/Rellano"));
+            Agregar(edificio.transform.Find($"SalidaEmergencia/Nivel_{pisos[0].name}/Rellano"));
+            Agregar(edificio.transform.Find("Exterior/Vereda/Vereda_Este"));
+        }
+        else
+        {
+            // La llegada de las gradas a su piso: desde ahí lo más corto es seguir bajando por las gradas.
+            Agregar(edificio.transform.Find($"{pisos[piso - 1].name}/Gradas/Tramo_2/Escalon_18"));
+        }
+    }
+
+    void Agregar(Transform escalera)
+    {
+        Renderer r = escalera != null ? escalera.GetComponent<Renderer>() : null;
+        if (r == null)
+        {
+            Debug.LogWarning(name + ": no se encontró un punto de su ruta de evacuación.");
+            return;
+        }
+        Vector3 arriba = new Vector3(r.bounds.center.x, r.bounds.max.y, r.bounds.center.z);
+        if (NavMesh.SamplePosition(arriba, out NavMeshHit hit, 1f, NavMesh.AllAreas)) puntosIntermedios.Enqueue(hit.position);
+    }
+
+    void SiguienteDestino()
+    {
+        enCamino = puntosIntermedios.Count > 0;   // true mientras va hacia un punto de la escalera
+        agente.SetDestination(enCamino ? puntosIntermedios.Dequeue() : puntoEncuentro.position);
+    }
+
+    int PisoMasCercano()
+    {
+        int mejor = 0;
+        for (int i = 1; i < pisos.Count; i++)
+        {
+            if (Mathf.Abs(pisos[i].position.y - transform.position.y) < Mathf.Abs(pisos[mejor].position.y - transform.position.y))
+                mejor = i;
+        }
+        return mejor;
     }
 
     void Update()
     {
         if (!evacuando) Rutina();
+        else if (enCamino && !agente.pathPending && agente.remainingDistance <= agente.stoppingDistance + 0.3f)
+        {
+            // Llegó a un punto de su escalera: sigue al próximo, y al final al punto de encuentro.
+            SiguienteDestino();
+        }
 
         float rapidez = agente.velocity.magnitude / agente.speed;
         float rebote = Mathf.Abs(Mathf.Sin(Time.time * pasosPorSegundo * Mathf.PI)) * alturaRebote * rapidez;
