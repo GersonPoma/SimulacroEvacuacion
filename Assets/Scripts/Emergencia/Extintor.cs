@@ -1,5 +1,6 @@
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.Rendering.Universal;
 
 // Un extintor que el jugador recoge con E. Al recogerlo queda en su mano (pegado a la cámara).
 // Manteniendo el clic izquierdo lanza un chorro de polvo: con un raycast busca el fuego al que apunta
@@ -24,6 +25,9 @@ public class Extintor : MonoBehaviour, IInteractuable
 
     ParticleSystem chorro;
     float carga;
+    int capaOriginal;
+
+    const string CapaMano = "Mano";   // lo que se lleva en la mano lo dibuja una cámara aparte, encima de todo
 
     public string TextoInteraccion => carga > 0f ? "Recoger extintor" : "Recoger extintor (vacío)";
     public bool PuedeInteractuar => EnMano == null;
@@ -32,7 +36,38 @@ public class Extintor : MonoBehaviour, IInteractuable
     void Awake()
     {
         carga = segundosDeCarga;
+        capaOriginal = gameObject.layer;
         if (salida == null) salida = transform.Find("Salida");
+    }
+
+    // Una cámara superpuesta (camera stack de URP) que solo dibuja la capa "Mano", encima de la cámara principal.
+    // Así el extintor nunca se mete dentro de una pared aunque el jugador esté pegado a ella.
+    static void PrepararCamaraMano(Camera principal)
+    {
+        int capa = LayerMask.NameToLayer(CapaMano);
+        if (capa < 0 || principal.transform.Find("CamaraMano") != null) return;
+
+        var go = new GameObject("CamaraMano");
+        go.transform.SetParent(principal.transform, false);
+        Camera camaraMano = go.AddComponent<Camera>();
+        camaraMano.cullingMask = 1 << capa;
+        camaraMano.fieldOfView = principal.fieldOfView;
+        camaraMano.nearClipPlane = 0.01f;
+        camaraMano.farClipPlane = 5f;
+        camaraMano.GetUniversalAdditionalCameraData().renderType = CameraRenderType.Overlay;
+
+        principal.GetUniversalAdditionalCameraData().cameraStack.Add(camaraMano);
+        principal.cullingMask &= ~(1 << capa);   // la principal ya no lo dibuja
+    }
+
+    // Cambia la capa del extintor y sus piezas (menos el chorro, que debe verse en el mundo normal).
+    void CambiarCapa(int capa)
+    {
+        foreach (Transform t in GetComponentsInChildren<Transform>(true))
+        {
+            if (chorro != null && t.IsChildOf(chorro.transform)) continue;
+            t.gameObject.layer = capa;
+        }
     }
 
     public void Interactuar()
@@ -46,6 +81,10 @@ public class Extintor : MonoBehaviour, IInteractuable
         transform.SetParent(camara.transform, false);
         transform.localPosition = posicionEnMano;
         transform.localRotation = Quaternion.Euler(rotacionEnMano);
+
+        PrepararCamaraMano(camara);
+        int capaMano = LayerMask.NameToLayer(CapaMano);
+        if (capaMano >= 0) CambiarCapa(capaMano);
 
         if (chorro == null) CrearChorro();
         accionUsar.Enable();
@@ -73,6 +112,7 @@ public class Extintor : MonoBehaviour, IInteractuable
             ? piso.point
             : delante + Vector3.down * 1.5f;
         foreach (Collider c in GetComponentsInChildren<Collider>()) c.enabled = true;
+        CambiarCapa(capaOriginal);   // vuelve a dibujarlo la cámara principal
     }
 
     void OnDisable()
