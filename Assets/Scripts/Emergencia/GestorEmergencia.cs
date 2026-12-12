@@ -11,6 +11,7 @@ public class GestorEmergencia : MonoBehaviour, IMision
     // Misión "Activar la alarma": cumplida si la alarma sonó por un pulsador y no sola.
     public string NombreMision => "Activar la alarma con el pulsador";
     public bool MisionCumplida => AlarmaPorPulsador;
+    public bool MisionFallida => AlarmaSonando && !AlarmaPorPulsador;   // la alarma sonó sola
     public string DetalleMision => "";
 
     public static GestorEmergencia Instancia { get; private set; }

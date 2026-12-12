@@ -39,6 +39,7 @@ public class GestorResultados : MonoBehaviour, IMision
     // Misión "Salvar personas heridas": cumplida si todas las heridas llegaron al patio.
     public string NombreMision => "Salvar a las personas heridas";
     public bool MisionCumplida => heridasTotal > 0 && HeridasSalvadas() == heridasTotal;
+    public bool MisionFallida => Terminado && !MisionCumplida;   // terminó el simulacro sin salvarlas a todas
     public string DetalleMision => $"{HeridasSalvadas()} de {heridasTotal}";
     int heridasTotal;
 

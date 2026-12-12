@@ -78208,6 +78208,7 @@ GameObject:
   - component: {fileID: 7740000000000000001}
   - component: {fileID: 7750000000000000001}
   - component: {fileID: 7760000000000000001}
+  - component: {fileID: 7770000000000000001}
   m_Layer: 0
   m_Name: GestorEmergencia
   m_TagString: Untagged
@@ -173443,6 +173444,18 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 7132e89cc86f423eb59d1c8bd42b77ff, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PantallaResultados
+--- !u!114 &7770000000000000001
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 970815007}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d04c98339b934763b89e6bf2cd566cf4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PanelMisiones
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0
