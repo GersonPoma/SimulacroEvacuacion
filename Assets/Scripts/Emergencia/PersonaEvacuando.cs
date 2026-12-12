@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.AI;
 
-public class PersonaEvacuando : MonoBehaviour
+public class PersonaEvacuando : MonoBehaviour, IInteractuable
 {
     public enum Ruta { Aleatoria, MasCorta, Emergencia, Principal }
 
@@ -30,7 +30,18 @@ public class PersonaEvacuando : MonoBehaviour
     [SerializeField] float radioZonaSegura = 18f;         // cerca del punto de encuentro ya sigue sola
     [SerializeField] float velocidadSiguiendo = 3.5f;    // más que caminar (3.2) y menos que correr (5.4)
 
+    [Header("Herida: se cae mientras evacúa y espera en el piso hasta que el jugador la ayuda con E")]
+    [SerializeField] bool seCaeAlEvacuar;
+    [SerializeField] Vector2 segundosHastaCaerse = new Vector2(2f, 6f);   // después de la alarma
+
+    bool atrapada;       // tirada en el piso, esperando ayuda
+    float caerseEn = -1f;
+
+    public string TextoInteraccion => "Ayudar";
+    public bool PuedeInteractuar => atrapada;
+
     NavMeshAgent agente;
+    Quaternion rotacionCuerpo;
     Transform jugador;
     bool siguiendo;
     float distanciaFrenadoOriginal;
@@ -53,6 +64,7 @@ public class PersonaEvacuando : MonoBehaviour
     {
         agente = GetComponent<NavMeshAgent>();
         positionCuerpo = cuerpo.localPosition;
+        rotacionCuerpo = cuerpo.localRotation;
 
         // Cada persona camina y corre a su propio ritmo.
         velocidadRutina = Random.Range(rangoVelocidadRutina.x, rangoVelocidadRutina.y);
@@ -95,6 +107,35 @@ public class PersonaEvacuando : MonoBehaviour
         if (controlador != null) jugador = controlador.transform;
     }
 
+    // Se cae donde está: queda tirada en el piso hasta que el jugador la ayude.
+    void Caerse()
+    {
+        atrapada = true;
+        caerseEn = -1f;
+        agente.ResetPath();
+        cuerpo.localRotation = Quaternion.Euler(90f, 0f, 0f) * rotacionCuerpo;
+        cuerpo.localPosition = new Vector3(positionCuerpo.x, 0.3f, positionCuerpo.z);
+    }
+
+    // El jugador la ayuda con E: se levanta y lo sigue hasta la salida.
+    public void Interactuar()
+    {
+        if (!atrapada) return;
+        atrapada = false;
+        cuerpo.localRotation = rotacionCuerpo;
+        cuerpo.localPosition = positionCuerpo;
+        evacuando = true;
+        desorientada = true;   // desde aquí se comporta como una desorientada que ya encontró al jugador
+        EmpezarASeguir();
+    }
+
+    void EmpezarASeguir()
+    {
+        siguiendo = true;
+        agente.speed = velocidadSiguiendo;
+        agente.stoppingDistance = 1.5f;   // camina detrás del jugador, sin empujarlo
+    }
+
     void OnEnable()
     {
         GestorEmergencia.EmergenciaIniciada += Evacuar;
@@ -112,7 +153,9 @@ public class PersonaEvacuando : MonoBehaviour
             Debug.LogWarning(name + " no tiene punto de encuentro asignado.");
             return;
         }
+        if (evacuando || atrapada) return;   // ya está evacuando, o espera a que la ayuden
         evacuando = true;
+        if (seCaeAlEvacuar) caerseEn = Time.time + Random.Range(segundosHastaCaerse.x, segundosHastaCaerse.y);
         agente.speed = velocidadEvacuacion;
         if (desorientada)
         {
@@ -133,9 +176,7 @@ public class PersonaEvacuando : MonoBehaviour
         {
             if (distancia <= distanciaParaGuiar)
             {
-                siguiendo = true;
-                agente.speed = velocidadSiguiendo;
-                agente.stoppingDistance = 1.5f;   // camina detrás del jugador, sin empujarlo
+                EmpezarASeguir();
             }
             else
             {
@@ -228,6 +269,12 @@ public class PersonaEvacuando : MonoBehaviour
 
     void Update()
     {
+        if (atrapada) return;   // tirada en el piso, esperando ayuda
+        if (caerseEn > 0f && Time.time >= caerseEn && !agente.isOnOffMeshLink)
+        {
+            Caerse();
+            return;
+        }
         if (!evacuando) Rutina();
         else if (desorientada) Desorientada();
         else if (enCamino && !agente.pathPending && agente.remainingDistance <= agente.stoppingDistance + 0.3f)
