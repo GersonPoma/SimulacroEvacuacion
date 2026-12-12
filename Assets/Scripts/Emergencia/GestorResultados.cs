@@ -24,6 +24,7 @@ public class GestorResultados : MonoBehaviour, IMision
         public int heridasSalvadas, heridasTotal;
         public bool jugadorVivo;
         public List<IMision> misiones;
+        public List<string> motivosFracaso;   // vacía si fue un éxito
         public bool exito;
     }
 
@@ -63,9 +64,9 @@ public class GestorResultados : MonoBehaviour, IMision
 
     void Start()
     {
-        var controlador = FindFirstObjectByType<ControladorPrimeraPersona>();
+        var controlador = FindAnyObjectByType<ControladorPrimeraPersona>();
         if (controlador != null) jugador = controlador.transform;
-        personas = FindObjectsByType<PersonaEvacuando>(FindObjectsSortMode.None);
+        personas = FindObjectsByType<PersonaEvacuando>();
         heridasTotal = personas.Count(p => p.EsHerida);
     }
 
@@ -112,12 +113,15 @@ public class GestorResultados : MonoBehaviour, IMision
             heridasSalvadas = HeridasSalvadas(),
             jugadorVivo = jugadorVivo,
             // Todas las misiones de la escena, empezando por esta.
-            misiones = FindObjectsByType<MonoBehaviour>(FindObjectsSortMode.None).OfType<IMision>()
+            misiones = FindObjectsByType<MonoBehaviour>().OfType<IMision>()
                 .OrderBy(m => m == (IMision)this ? 0 : 1).ToList(),
         };
-        r.exito = r.jugadorVivo
-                  && r.personasASalvo >= Mathf.CeilToInt(r.personasTotal * porcentajePersonasASalvo)
-                  && r.heridasSalvadas >= heridasSalvadasMinimo;
+        int minimoASalvo = Mathf.CeilToInt(r.personasTotal * porcentajePersonasASalvo);
+        r.motivosFracaso = new List<string>();
+        if (!r.jugadorVivo) r.motivosFracaso.Add("El jugador no sobrevivió.");
+        if (r.personasASalvo < minimoASalvo) r.motivosFracaso.Add($"Llegaron menos de {minimoASalvo} personas al punto de encuentro.");
+        if (r.heridasSalvadas < heridasSalvadasMinimo) r.motivosFracaso.Add($"Se salvaron menos de {heridasSalvadasMinimo} personas heridas.");
+        r.exito = r.motivosFracaso.Count == 0;
 
         var texto = new System.Text.StringBuilder("=== RESULTADOS DEL SIMULACRO ===\n");
         texto.AppendLine($"Tiempo de evacuación: {r.segundosEvacuacion:F1} s");

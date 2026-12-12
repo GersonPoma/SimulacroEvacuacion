@@ -118,7 +118,7 @@ public class PersonaEvacuando : MonoBehaviour, IInteractuable
         esperarHasta = Time.time + Random.Range(0f, esperaMaxima);   // que no arranquen todas a la vez
         distanciaFrenadoOriginal = agente.stoppingDistance;
 
-        var controlador = FindFirstObjectByType<ControladorPrimeraPersona>();
+        var controlador = FindAnyObjectByType<ControladorPrimeraPersona>();
         if (controlador != null) jugador = controlador.transform;
     }
 

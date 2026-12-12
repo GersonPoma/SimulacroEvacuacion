@@ -101,8 +101,8 @@ public class SaludJugador : MonoBehaviour
         controlador.enabled = false;   // ya no se mueve, y su OnDisable libera el ratón
         llamasEnVista.Stop();
         sonidoQuemadura.Stop();
-        mensajeFinal.SetActive(true);
         Debug.Log("El jugador se quemó.");
-        if (GestorResultados.Instancia != null) GestorResultados.Instancia.JugadorMurio();
+        if (GestorResultados.Instancia != null) GestorResultados.Instancia.JugadorMurio();   // muestra la pantalla de resultados
+        else mensajeFinal.SetActive(true);
     }
 }

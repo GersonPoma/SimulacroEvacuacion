@@ -19,6 +19,7 @@ public class InteraccionJugador : MonoBehaviour
     void OnDisable()
     {
         accionInteractuar.Disable();
+        if (mensaje != null) mensaje.text = "";
     }
 
     void Update()
@@ -41,7 +42,8 @@ public class InteraccionJugador : MonoBehaviour
             IInteractuable i = c.GetComponentInParent<IInteractuable>();
             if (i == null || !i.PuedeInteractuar) continue;
 
-            float d = Vector3.Distance(transform.position, c.ClosestPoint(transform.position));
+            // Se mide hasta la caja que envuelve al collider: funciona con cualquier tipo (el pulsador usa uno de malla).
+            float d = Vector3.Distance(transform.position, c.bounds.ClosestPoint(transform.position));
             if (d < mejorDistancia)
             {
                 mejorDistancia = d;
