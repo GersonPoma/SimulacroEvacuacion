@@ -1,4 +1,3 @@
-using Unity.VisualScripting;
 using UnityEngine;
 using UnityEngine.AI;
 
@@ -16,10 +15,32 @@ public class PersonaEvacuando : MonoBehaviour
     {
         agente = GetComponent<NavMeshAgent>();
         positionCuerpo = cuerpo.localPosition;
+
+        // Un prefab no puede guardar referencias a la escena: si no se asignó, se busca por nombre.
+        if (puntoEncuentro == null)
+        {
+            GameObject punto = GameObject.Find("PuntoDeEncuentro");
+            if (punto != null) puntoEncuentro = punto.transform;
+        }
+    }
+
+    void OnEnable()
+    {
+        GestorEmergencia.EmergenciaIniciada += Evacuar;
+    }
+
+    void OnDisable()
+    {
+        GestorEmergencia.EmergenciaIniciada -= Evacuar;
     }
 
     public void Evacuar()
     {
+        if (puntoEncuentro == null)
+        {
+            Debug.LogWarning(name + " no tiene punto de encuentro asignado.");
+            return;
+        }
         agente.SetDestination(puntoEncuentro.position);
     }
 
