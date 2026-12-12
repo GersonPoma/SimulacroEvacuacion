@@ -28,6 +28,9 @@ public class RutaBloqueada : MonoBehaviour
 
     bool bloqueada;
 
+    // Avisa a quien le interese (por ejemplo, las señales de salida de esta escalera).
+    public event System.Action AlBloquearse;
+
     void OnEnable()
     {
         PropagacionFuego.FuegoPropagado += AlPropagarse;
@@ -65,6 +68,7 @@ public class RutaBloqueada : MonoBehaviour
             fuego.Encender();
         }
         CrearHumoDenso();
+        AlBloquearse?.Invoke();
         Debug.Log($"¡{name}: la escalera se llenó de humo y fuego, la ruta quedó bloqueada!");
     }
 
