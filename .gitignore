@@ -71,6 +71,9 @@ mono_crash.*
 tmpinst-dir.stamp
 
 # Builds
+# Archivos temporales que genera el paquete de pruebas de rendimiento al compilar
+/[Aa]ssets/[Rr]esources/PerformanceTestRun*
+/[Aa]ssets/[Rr]esources.meta
 /*_BackUpThisFolder_ButDontShipItWithYourGame/
 /*_BurstDebugInformation_DoNotShip/
 *.apk
