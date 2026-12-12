@@ -23,7 +23,18 @@ public class PersonaEvacuando : MonoBehaviour
     [Tooltip("Aleatoria: la mitad toma la más corta y el resto se reparte entre emergencia y principal.")]
     [SerializeField] Ruta ruta = Ruta.Aleatoria;
 
+    [Header("Desorientada: se queda quieta hasta que el jugador la guía")]
+    [SerializeField] bool desorientada;
+    [SerializeField] float distanciaParaGuiar = 2.5f;     // el jugador tiene que acercarse a esta distancia
+    [SerializeField] float distanciaParaPerderse = 5f;    // si el jugador se aleja más, se vuelve a quedar quieta
+    [SerializeField] float radioZonaSegura = 18f;         // cerca del punto de encuentro ya sigue sola
+    [SerializeField] float velocidadSiguiendo = 3.5f;    // más que caminar (3.2) y menos que correr (5.4)
+
     NavMeshAgent agente;
+    Transform jugador;
+    bool siguiendo;
+    float distanciaFrenadoOriginal;
+    float proximaActualizacion;
     Vector3 positionCuerpo;
     float velocidadRutina;
     float velocidadEvacuacion;
@@ -78,6 +89,10 @@ public class PersonaEvacuando : MonoBehaviour
 
         agente.speed = velocidadRutina;
         esperarHasta = Time.time + Random.Range(0f, esperaMaxima);   // que no arranquen todas a la vez
+        distanciaFrenadoOriginal = agente.stoppingDistance;
+
+        var controlador = FindFirstObjectByType<ControladorPrimeraPersona>();
+        if (controlador != null) jugador = controlador.transform;
     }
 
     void OnEnable()
@@ -99,8 +114,61 @@ public class PersonaEvacuando : MonoBehaviour
         }
         evacuando = true;
         agente.speed = velocidadEvacuacion;
+        if (desorientada)
+        {
+            agente.ResetPath();   // se queda donde está, sin saber a dónde ir
+            return;
+        }
         BuscarEscalera();
         SiguienteDestino();
+    }
+
+    // Quieta, mirando a los lados, hasta que el jugador se le acerca; después lo sigue hasta la zona segura.
+    void Desorientada()
+    {
+        if (jugador == null) return;
+        float distancia = Vector3.Distance(jugador.position, transform.position);
+
+        if (!siguiendo)
+        {
+            if (distancia <= distanciaParaGuiar)
+            {
+                siguiendo = true;
+                agente.speed = velocidadSiguiendo;
+                agente.stoppingDistance = 1.5f;   // camina detrás del jugador, sin empujarlo
+            }
+            else
+            {
+                transform.Rotate(0f, 45f * Time.deltaTime, 0f);   // gira despacio buscando la salida
+                return;
+            }
+        }
+
+        if (distancia > distanciaParaPerderse)
+        {
+            siguiendo = false;
+            agente.ResetPath();
+            return;
+        }
+
+        // Ya afuera, cerca del punto de encuentro: deja de seguir al jugador y termina de evacuar sola.
+        Vector3 haciaPunto = puntoEncuentro.position - transform.position;
+        if (Mathf.Abs(haciaPunto.y) < 1.5f && new Vector2(haciaPunto.x, haciaPunto.z).magnitude < radioZonaSegura)
+        {
+            desorientada = false;
+            siguiendo = false;
+            agente.stoppingDistance = distanciaFrenadoOriginal;
+            agente.speed = velocidadEvacuacion;
+            puntosIntermedios.Clear();
+            SiguienteDestino();
+            return;
+        }
+
+        if (Time.time >= proximaActualizacion)
+        {
+            agente.SetDestination(jugador.position);
+            proximaActualizacion = Time.time + 0.25f;
+        }
     }
 
     // Según la ruta, los puntos de la escalera por la que tiene que bajar desde el piso donde está ahora.
@@ -161,6 +229,7 @@ public class PersonaEvacuando : MonoBehaviour
     void Update()
     {
         if (!evacuando) Rutina();
+        else if (desorientada) Desorientada();
         else if (enCamino && !agente.pathPending && agente.remainingDistance <= agente.stoppingDistance + 0.3f)
         {
             // Llegó a un punto de su escalera: sigue al próximo, y al final al punto de encuentro.
