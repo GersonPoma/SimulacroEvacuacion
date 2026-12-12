@@ -19,7 +19,18 @@ public class SaludJugador : MonoBehaviour
     [SerializeField] ParticleSystem llamasEnVista;
     [SerializeField] AudioSource sonidoQuemadura;
     [SerializeField] GameObject mensajeFinal;
- 
+
+    [Header("Humo: de pie se respira más humo que agachado")]
+    [SerializeField] float danoHumoDePie = 8f;      // vida por segundo
+    [SerializeField] float danoHumoAgachado = 2f;
+    [SerializeField] Color colorHumo = new Color(0.25f, 0.25f, 0.25f, 0.55f);
+    [SerializeField] AudioClip tos;
+    [SerializeField] float segundosEntreToses = 2.5f;
+
+    Image pantallaHumo;
+    AudioSource voz;
+    float proximaTos;
+
     float vida;
     float tiempoEnLlamas;   // segundos que le quedan ardiendo
     bool derrotado;
@@ -30,6 +41,53 @@ public class SaludJugador : MonoBehaviour
         barraVida.maxValue = vidaMaxima;
         barraVida.value = vida;
         mensajeFinal.SetActive(false);
+        CrearPantallaHumo();
+        if (tos != null) voz = gameObject.AddComponent<AudioSource>();
+    }
+
+    // Una imagen gris a pantalla completa, dentro del mismo HUD que la pantalla roja.
+    void CrearPantallaHumo()
+    {
+        var go = new GameObject("PantallaHumo", typeof(RectTransform));
+        go.layer = pantallaRoja.gameObject.layer;
+        var rt = (RectTransform)go.transform;
+        rt.SetParent(pantallaRoja.transform.parent, false);
+        rt.SetSiblingIndex(pantallaRoja.transform.GetSiblingIndex());   // debajo de la roja
+        rt.anchorMin = Vector2.zero;
+        rt.anchorMax = Vector2.one;
+        rt.offsetMin = rt.offsetMax = Vector2.zero;
+        pantallaHumo = go.AddComponent<Image>();
+        pantallaHumo.raycastTarget = false;
+        pantallaHumo.color = new Color(colorHumo.r, colorHumo.g, colorHumo.b, 0f);
+    }
+
+    // ¿Está el jugador dentro del humo de algún fuego?
+    bool EnElHumo()
+    {
+        foreach (Fuego fuego in Fuego.Todos)
+        {
+            if (fuego.HumoAlcanza(transform.position)) return true;
+        }
+        return false;
+    }
+
+    void RespirarHumo(bool enHumo)
+    {
+        // La pantalla se pone gris de a poco al entrar y se aclara al salir.
+        Color c = pantallaHumo.color;
+        c.a = Mathf.MoveTowards(c.a, enHumo ? colorHumo.a : 0f, Time.deltaTime);
+        pantallaHumo.color = c;
+        if (!enHumo) return;
+
+        bool agachado = controlador != null && controlador.Agachado;
+        vida -= (agachado ? danoHumoAgachado : danoHumoDePie) * Time.deltaTime;
+        barraVida.value = vida;
+
+        if (voz != null && Time.time >= proximaTos)
+        {
+            voz.PlayOneShot(tos);
+            proximaTos = Time.time + segundosEntreToses * (agachado ? 2f : 1f);   // agachado tose menos
+        }
     }
  
     // La llama el fuego en cada cuadro mientras el jugador lo toca.
@@ -42,8 +100,8 @@ public class SaludJugador : MonoBehaviour
     {
         if (derrotado)
         {
-            // Con R se vuelve a cargar la escena desde el principio.
-            if (Keyboard.current.rKey.wasPressedThisFrame)
+            // Con R se vuelve a cargar la escena desde el principio (si hay pantalla de resultados, lo hace ella).
+            if (GestorResultados.Instancia == null && Keyboard.current.rKey.wasPressedThisFrame)
             {
                 SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
             }
@@ -64,7 +122,14 @@ public class SaludJugador : MonoBehaviour
                 return;
             }
         }
- 
+
+        RespirarHumo(EnElHumo());
+        if (vida <= 0f)
+        {
+            Perder();
+            return;
+        }
+
         MostrarQuemadura(ardiendo);
     }
  

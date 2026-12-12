@@ -34,8 +34,21 @@ public class Fuego : MonoBehaviour
     [SerializeField] float crecimientoMaximoGrande = 1.3f;
     [SerializeField] float segundosCrecimientoGrande = 60f;
 
+    [Header("Humo")]
+    [Tooltip("Radio de la zona de humo para un fuego de tamaño 1; crece y se achica con el fuego.")]
+    [SerializeField] float radioHumo = 3f;
+
     float fuerzaInicial;
     Vector3 escalaInicial;
+
+    // ¿Esta posición (los pies del jugador) está dentro del humo de este fuego? Solo en el mismo piso.
+    public bool HumoAlcanza(Vector3 pies)
+    {
+        if (!encendido) return false;
+        Vector3 d = pies - transform.position;
+        if (d.y < -1f || d.y > 2.5f) return false;
+        return new Vector2(d.x, d.z).magnitude <= radioHumo * transform.lossyScale.x;
+    }
 
     public bool Grande => grande;
     public bool Encendido => encendido;

@@ -156230,6 +156230,27 @@ MonoBehaviour:
   gravedad: -20
   sensibilidad: 0.12
   limiteVertical: 85
+  accionAgacharse:
+    m_Name: Agacharse
+    m_Type: 1
+    m_ExpectedControlType: 
+    m_Id: 68eff68e-d7e8-433d-a4f7-48372e52febf
+    m_Processors: 
+    m_Interactions: 
+    m_SingletonActionBindings:
+    - m_Name: 
+      m_Id: 7b4d6aea-0617-47ef-a65c-5c6ed48bd316
+      m_Path: <Keyboard>/c
+      m_Interactions: 
+      m_Processors: 
+      m_Groups: 
+      m_Action: Agacharse
+      m_Flags: 0
+    m_Flags: 0
+  alturaAgachado: 1
+  camaraAgachado: 0.9
+  velocidadAgachado: 1.6
+  rapidezTransicion: 8
 --- !u!143 &1985606571
 CharacterController:
   m_ObjectHideFlags: 0
@@ -156292,6 +156313,11 @@ MonoBehaviour:
   llamasEnVista: {fileID: 507442089}
   sonidoQuemadura: {fileID: 1985606574}
   mensajeFinal: {fileID: 772081640}
+  danoHumoDePie: 8
+  danoHumoAgachado: 2
+  colorHumo: {r: 0.25, g: 0.25, b: 0.25, a: 0.55}
+  tos: {fileID: 8300000, guid: 4c6342eb417b655479c1b1191c4c295e, type: 3}
+  segundosEntreToses: 2.5
 --- !u!82 &1985606574
 AudioSource:
   m_ObjectHideFlags: 0
@@ -160298,10 +160324,10 @@ MonoBehaviour:
   - {fileID: 398767286}
   - {fileID: 2023363140}
   sol: {fileID: 410087040}
-  intensidadMaxima: 4
+  intensidadMaxima: 0.8
   velocidad: 2
-  intendidadSolEmergencia: 0.4
-  intensidadCieloEmergencia: 0.3
+  intendidadSolEmergencia: 0.7
+  intensidadCieloEmergencia: 0.6
 --- !u!1 &2040782107
 GameObject:
   m_ObjectHideFlags: 0
@@ -173452,6 +173478,10 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 769246a907874005b22ad2dda5887132, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::GestorResultados
+  puntoEncuentro: {fileID: 0}
+  radioPatio: 8
+  porcentajePersonasASalvo: 0.8
+  heridasSalvadasMinimo: 1
 --- !u!114 &7760000000000000001
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -173464,6 +173494,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 7132e89cc86f423eb59d1c8bd42b77ff, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PantallaResultados
+  canvas: {fileID: 0}
+  colorExito: {r: 0.3, g: 0.9, b: 0.4, a: 1}
+  colorFracaso: {r: 0.95, g: 0.3, b: 0.3, a: 1}
 --- !u!114 &7770000000000000001
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -173476,6 +173509,10 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d04c98339b934763b89e6bf2cd566cf4, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PanelMisiones
+  canvas: {fileID: 0}
+  colorCumplida: {r: 0.3, g: 0.9, b: 0.4, a: 1}
+  colorFallida: {r: 0.95, g: 0.3, b: 0.3, a: 1}
+  segundosEntreActualizaciones: 0.25
 --- !u!1 &7780000000000000001
 GameObject:
   m_ObjectHideFlags: 0
@@ -173551,6 +173588,10 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 822347740}
     m_Modifications:
+    - target: {fileID: 8100000000000000001, guid: 61029e616db9404786bf862674c6dd88, type: 3}
+      propertyPath: m_Name
+      value: Extintor_Piso_0
+      objectReference: {fileID: 0}
     - target: {fileID: 8100000000000000002, guid: 61029e616db9404786bf862674c6dd88, type: 3}
       propertyPath: m_LocalPosition.x
       value: 1.9
@@ -173579,10 +173620,6 @@ PrefabInstance:
       propertyPath: m_LocalRotation.z
       value: 0
       objectReference: {fileID: 0}
-    - target: {fileID: 8100000000000000001, guid: 61029e616db9404786bf862674c6dd88, type: 3}
-      propertyPath: m_Name
-      value: Extintor_Piso_0
-      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -173601,6 +173638,10 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 822347740}
     m_Modifications:
+    - target: {fileID: 8100000000000000001, guid: 61029e616db9404786bf862674c6dd88, type: 3}
+      propertyPath: m_Name
+      value: Extintor_Piso_1
+      objectReference: {fileID: 0}
     - target: {fileID: 8100000000000000002, guid: 61029e616db9404786bf862674c6dd88, type: 3}
       propertyPath: m_LocalPosition.x
       value: 1.9
@@ -173629,10 +173670,6 @@ PrefabInstance:
       propertyPath: m_LocalRotation.z
       value: 0
       objectReference: {fileID: 0}
-    - target: {fileID: 8100000000000000001, guid: 61029e616db9404786bf862674c6dd88, type: 3}
-      propertyPath: m_Name
-      value: Extintor_Piso_1
-      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -173651,6 +173688,10 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 822347740}
     m_Modifications:
+    - target: {fileID: 8100000000000000001, guid: 61029e616db9404786bf862674c6dd88, type: 3}
+      propertyPath: m_Name
+      value: Extintor_Piso_2
+      objectReference: {fileID: 0}
     - target: {fileID: 8100000000000000002, guid: 61029e616db9404786bf862674c6dd88, type: 3}
       propertyPath: m_LocalPosition.x
       value: 1.9
@@ -173679,10 +173720,6 @@ PrefabInstance:
       propertyPath: m_LocalRotation.z
       value: 0
       objectReference: {fileID: 0}
-    - target: {fileID: 8100000000000000001, guid: 61029e616db9404786bf862674c6dd88, type: 3}
-      propertyPath: m_Name
-      value: Extintor_Piso_2
-      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -173701,6 +173738,10 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 822347740}
     m_Modifications:
+    - target: {fileID: 8100000000000000001, guid: 61029e616db9404786bf862674c6dd88, type: 3}
+      propertyPath: m_Name
+      value: Extintor_Piso_3
+      objectReference: {fileID: 0}
     - target: {fileID: 8100000000000000002, guid: 61029e616db9404786bf862674c6dd88, type: 3}
       propertyPath: m_LocalPosition.x
       value: 1.9
@@ -173729,10 +173770,6 @@ PrefabInstance:
       propertyPath: m_LocalRotation.z
       value: 0
       objectReference: {fileID: 0}
-    - target: {fileID: 8100000000000000001, guid: 61029e616db9404786bf862674c6dd88, type: 3}
-      propertyPath: m_Name
-      value: Extintor_Piso_3
-      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -173751,6 +173788,10 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 822347740}
     m_Modifications:
+    - target: {fileID: 8100000000000000001, guid: 61029e616db9404786bf862674c6dd88, type: 3}
+      propertyPath: m_Name
+      value: Extintor_Piso_4
+      objectReference: {fileID: 0}
     - target: {fileID: 8100000000000000002, guid: 61029e616db9404786bf862674c6dd88, type: 3}
       propertyPath: m_LocalPosition.x
       value: 1.9
@@ -173779,10 +173820,6 @@ PrefabInstance:
       propertyPath: m_LocalRotation.z
       value: 0
       objectReference: {fileID: 0}
-    - target: {fileID: 8100000000000000001, guid: 61029e616db9404786bf862674c6dd88, type: 3}
-      propertyPath: m_Name
-      value: Extintor_Piso_4
-      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -173801,6 +173838,26 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 822347740}
     m_Modifications:
+    - target: {fileID: 225254687705021431, guid: 420d71a373d1249168490f3ba68445ba, type: 3}
+      propertyPath: fuerza
+      value: 3
+      objectReference: {fileID: 0}
+    - target: {fileID: 225254687705021431, guid: 420d71a373d1249168490f3ba68445ba, type: 3}
+      propertyPath: grande
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2178739826792768801, guid: 420d71a373d1249168490f3ba68445ba, type: 3}
+      propertyPath: m_LocalScale.x
+      value: 0.5
+      objectReference: {fileID: 0}
+    - target: {fileID: 2178739826792768801, guid: 420d71a373d1249168490f3ba68445ba, type: 3}
+      propertyPath: m_LocalScale.y
+      value: 0.5
+      objectReference: {fileID: 0}
+    - target: {fileID: 2178739826792768801, guid: 420d71a373d1249168490f3ba68445ba, type: 3}
+      propertyPath: m_LocalScale.z
+      value: 0.5
+      objectReference: {fileID: 0}
     - target: {fileID: 2178739826792768801, guid: 420d71a373d1249168490f3ba68445ba, type: 3}
       propertyPath: m_LocalPosition.x
       value: 5.8
@@ -173829,29 +173886,9 @@ PrefabInstance:
       propertyPath: m_LocalRotation.z
       value: 0
       objectReference: {fileID: 0}
-    - target: {fileID: 2178739826792768801, guid: 420d71a373d1249168490f3ba68445ba, type: 3}
-      propertyPath: m_LocalScale.x
-      value: 0.5
-      objectReference: {fileID: 0}
-    - target: {fileID: 2178739826792768801, guid: 420d71a373d1249168490f3ba68445ba, type: 3}
-      propertyPath: m_LocalScale.y
-      value: 0.5
-      objectReference: {fileID: 0}
-    - target: {fileID: 2178739826792768801, guid: 420d71a373d1249168490f3ba68445ba, type: 3}
-      propertyPath: m_LocalScale.z
-      value: 0.5
-      objectReference: {fileID: 0}
     - target: {fileID: 7707319618119388769, guid: 420d71a373d1249168490f3ba68445ba, type: 3}
       propertyPath: m_Name
       value: Fuego_Pequeno_1
-      objectReference: {fileID: 0}
-    - target: {fileID: 225254687705021431, guid: 420d71a373d1249168490f3ba68445ba, type: 3}
-      propertyPath: grande
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 225254687705021431, guid: 420d71a373d1249168490f3ba68445ba, type: 3}
-      propertyPath: fuerza
-      value: 3
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
