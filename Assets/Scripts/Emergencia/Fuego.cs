@@ -26,6 +26,14 @@ public class Fuego : MonoBehaviour
     [Tooltip("Segundos de chorro del extintor que hacen falta para apagar un fuego pequeño.")]
     [SerializeField] float fuerza = 3f;
 
+    [Header("Crecimiento")]
+    [Tooltip("Un fuego pequeño que no se apaga en este tiempo crece hasta ser grande.")]
+    [SerializeField] float segundosParaVolverseGrande = 40f;
+    [SerializeField] float escalaDeFuegoGrande = 1f;      // tamaño que alcanza un pequeño al volverse grande
+    [Tooltip("Un fuego grande sigue creciendo hasta este múltiplo de su tamaño, en 'segundosCrecimientoGrande'.")]
+    [SerializeField] float crecimientoMaximoGrande = 1.3f;
+    [SerializeField] float segundosCrecimientoGrande = 60f;
+
     float fuerzaInicial;
     Vector3 escalaInicial;
 
@@ -56,10 +64,49 @@ public class Fuego : MonoBehaviour
     public void RecibirExtintor(float segundos)
     {
         if (!encendido || grande) return;
-        fuerza -= segundos;
-        // Se achica a medida que pierde fuerza.
-        transform.localScale = escalaInicial * Mathf.Lerp(0.3f, 1f, Mathf.Clamp01(fuerza / fuerzaInicial));
+        fuerza -= segundos;   // la corrutina Crecer lo achica según la fuerza que le queda
         if (fuerza <= 0f) Apagar();
+    }
+
+    // Para los fuegos que aparecen con la propagación: nacen pequeños, con este tamaño.
+    public void ConfigurarComoPequeno(float escala)
+    {
+        grande = false;
+        fuerza = fuerzaInicial;
+        escalaInicial = Vector3.one * escala;
+        transform.localScale = escalaInicial;
+    }
+
+    // Corrutina: mientras está encendido, el fuego crece. Un pequeño que llega al tamaño grande ya no se puede apagar.
+    System.Collections.IEnumerator Crecer()
+    {
+        float tiempo = 0f;
+        while (encendido)
+        {
+            tiempo += Time.deltaTime;
+            Vector3 tamano;
+            if (!grande)
+            {
+                float progreso = Mathf.Clamp01(tiempo / segundosParaVolverseGrande);
+                tamano = Vector3.Lerp(escalaInicial, Vector3.one * escalaDeFuegoGrande, progreso);
+                // El extintor lo achica según la fuerza que le queda.
+                tamano *= Mathf.Lerp(0.3f, 1f, Mathf.Clamp01(fuerza / fuerzaInicial));
+                if (progreso >= 1f)
+                {
+                    grande = true;
+                    escalaInicial = tamano;
+                    tiempo = 0f;
+                    Debug.Log(name + " creció y ahora es un fuego grande.");
+                }
+            }
+            else
+            {
+                float progreso = Mathf.Clamp01(tiempo / segundosCrecimientoGrande);
+                tamano = escalaInicial * Mathf.Lerp(1f, crecimientoMaximoGrande, progreso);
+            }
+            transform.localScale = tamano;
+            yield return null;
+        }
     }
 
     void Apagar()
@@ -82,6 +129,7 @@ public class Fuego : MonoBehaviour
         humo.Play();
         luz.enabled = true;
         sonido.Play();
+        StartCoroutine(Crecer());
     }
  
     void Update()
