@@ -61,26 +61,37 @@ public class SaludJugador : MonoBehaviour
         pantallaHumo.color = new Color(colorHumo.r, colorHumo.g, colorHumo.b, 0f);
     }
 
-    // ¿Está el jugador dentro del humo de algún fuego?
-    bool EnElHumo()
+    // Vida por segundo que quita el humo donde está el jugador (0 si no hay humo).
+    // Cuenta el humo de los fuegos y el humo denso de las rutas bloqueadas; se aplica el peor.
+    float DanoHumo(bool agachado)
     {
+        float dano = 0f;
         foreach (Fuego fuego in Fuego.Todos)
         {
-            if (fuego.HumoAlcanza(transform.position)) return true;
+            if (fuego.HumoAlcanza(transform.position))
+                dano = Mathf.Max(dano, agachado ? danoHumoAgachado : danoHumoDePie);
         }
-        return false;
+        foreach (RutaBloqueada ruta in RutaBloqueada.Activas)
+        {
+            if (ruta.Contiene(transform.position + Vector3.up * 0.5f))
+                dano = Mathf.Max(dano, ruta.Dano(agachado));
+        }
+        return dano;
     }
 
-    void RespirarHumo(bool enHumo)
+    void RespirarHumo()
     {
+        bool agachado = controlador != null && controlador.Agachado;
+        float dano = DanoHumo(agachado);
+        bool enHumo = dano > 0f;
+
         // La pantalla se pone gris de a poco al entrar y se aclara al salir.
         Color c = pantallaHumo.color;
         c.a = Mathf.MoveTowards(c.a, enHumo ? colorHumo.a : 0f, Time.deltaTime);
         pantallaHumo.color = c;
         if (!enHumo) return;
 
-        bool agachado = controlador != null && controlador.Agachado;
-        vida -= (agachado ? danoHumoAgachado : danoHumoDePie) * Time.deltaTime;
+        vida -= dano * Time.deltaTime;
         barraVida.value = vida;
 
         if (voz != null && Time.time >= proximaTos)
@@ -123,7 +134,7 @@ public class SaludJugador : MonoBehaviour
             }
         }
 
-        RespirarHumo(EnElHumo());
+        RespirarHumo();
         if (vida <= 0f)
         {
             Perder();

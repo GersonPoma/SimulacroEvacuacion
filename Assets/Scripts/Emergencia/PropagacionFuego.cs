@@ -7,6 +7,9 @@ using UnityEngine;
 // Si se apagan los fuegos pequeños a tiempo, la propagación desde ellos se frena.
 public class PropagacionFuego : MonoBehaviour
 {
+    // Avisa dónde apareció cada fuego nuevo (por ejemplo, para bloquear una ruta cuando el fuego baja de piso).
+    public static event System.Action<Vector3> FuegoPropagado;
+
     [SerializeField] Fuego prefabFuego;
     [SerializeField] Transform puntos;              // padre con los lugares donde puede aparecer fuego
     [SerializeField] float segundosEntreFuegos = 20f;
@@ -51,6 +54,7 @@ public class PropagacionFuego : MonoBehaviour
             nuevo.ConfigurarComoPequeno(escalaFuegoNuevo);
             nuevo.Encender();
             Debug.Log("El fuego se propagó a " + punto.name + ".");
+            FuegoPropagado?.Invoke(punto.position);
         }
     }
 
